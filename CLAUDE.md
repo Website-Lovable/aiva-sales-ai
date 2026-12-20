@@ -1,10 +1,45 @@
-# CLAUDE.md — aiva-sales-ai
+# CLAUDE.md — AIVA Sales AI V1.0 (Pha 1)
 
-Repo này được tạo mới ngày 20/12/2026 cho nhóm "Sales AI" trong hệ thống AIVA: 3 dự án Claude Code **AI-01 Điều phối kinh doanh**, **AI-02 Chuyên gia Sales AI B2B**, **AI-03 Chuyên gia Sales AI B2C** (3 agent này được liệt kê trong `agent-registry.js` của `aiva-dashboard-portal` dưới nhóm "Sales AI", tách biệt với nhóm "Marketing AI" — AI-MKT-00→04).
+Ứng dụng nội bộ tiếng Việt: FastAPI + OpenAI Agents SDK, SQLite lưu bền, một máy chủ.
+3 nhân sự AI nhóm "Sales AI": **AI-01** Điều phối kinh doanh (quản lý) → giao việc cho đúng một trong
+**AI-02** Chuyên gia Sales AI B2B hoặc **AI-03** Chuyên gia Sales AI B2C. Không có chức năng đăng bài,
+gửi email, chạy quảng cáo, chi tiền, chốt giá hoặc sửa CRS — mọi kết quả chờ người quản lý duyệt.
 
-Trước khi tạo repo này, cả 3 dự án đều là Cowork thuần, không có mã nguồn/repo riêng. Repo này hiện tại dùng để:
-- Lưu quy tắc điều phối, HANDOFF, sổ nhịp tim phiên làm việc cho cả 3 agent.
-- Là nơi chứa mã nguồn nếu/khi 3 agent này được lập trình hóa thành hệ thống thật (hiện chưa có code).
+Kiến trúc mô phỏng theo `aiva-marketing-ai` (repo chị em, nhóm "Marketing AI" — AI-MKT-00→04), rút gọn
+cho Pha 1: chưa có kho tài liệu/CSV/web search. 3 agent này đăng ký trong `public/aiva/agent-registry.js`
+của repo `aiva-dashboard-portal` dưới nhóm "Sales AI", tách biệt với nhóm "Marketing AI".
+
+## Lệnh thường dùng
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+python -m pytest -q tests --tb=short      # kiểm thử (16 test)
+python -m compileall -q app scripts tests # kiểm tra biên dịch Python
+uvicorn app.asgi:app --host 127.0.0.1 --port 8000 --workers 1 --no-access-log
+```
+
+- Mặc định `AI_MODE=mock`: không gọi API, không mất phí. Chỉ đổi sang chế độ thật khi anh Sơn yêu cầu.
+- `.env` không được commit. Không đưa khóa, mật khẩu hay hash vào tài liệu hoặc hội thoại.
+- Cần `ADMIN_PASSWORD_HASH` để chạy (xem `.env.example`, tạo bằng `python -m scripts.setup_admin`).
+
+## Cấu trúc
+
+- `app/agents_team.py`: `Team`, `Ledger`, `BudgetHooks`, hàm `classify()` phân loại B2B/B2C theo từ khóa
+  (dùng ở chế độ mock; ở chế độ `live` chính AI-01 tự quyết định qua tool `delegate`).
+- `app/main.py`: FastAPI — đăng nhập/CSRF + `/api/tasks` (tạo/xem/duyệt).
+- `tests/`: `test_sdk.py` (SDK thật qua Model giả lập, 0 network), `test_workflows.py` (HTTP + phân loại).
+- `docs/progress.md`: tiến độ theo pha, việc còn mở cho Pha 2.
+
+## Quy tắc làm việc
+
+- Tiết kiệm token: tìm bằng `grep` trước, chỉ đọc đúng đoạn cần; không đọc nguyên file dài.
+- Sửa file bằng Edit, không ghi lại cả file bằng Write.
+- Không sửa dữ liệu mẫu hay kết quả kiểm thử để "cho pass". Nếu test lỗi, báo nguyên nhân.
+- Trước khi báo hoàn thành: chạy lại đúng các lệnh kiểm thử ở trên và ghi kết quả thực tế.
+- Không commit hoặc push khi chưa được yêu cầu.
+- Mỗi task lớn kết thúc: cập nhật `docs/progress.md`.
+- Giao diện quản trị dùng CHUNG `aiva-dashboard-portal` — không tự ý dựng giao diện riêng trong repo này.
 
 ## Quy tắc điều phối, Sổ nhịp tim & tối ưu Token (BẮT BUỘC)
 
